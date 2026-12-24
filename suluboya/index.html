@@ -131,10 +131,10 @@ Seninle her sayfa daha renkli.
 
 — ${ME}`;
 const SECRET_LETTER = (QS.get('gizli') || '').trim().slice(0, 400) ||
-`Yedi beyaz patiyi de buldun. Kâğıdın en saklı yerlerine seni düşünerek bıraktım onları. Bu gizli not sadece senin için: ben hep senin renginde bir hayat istiyorum.`;
+`Yedi beyaz patiyi de buldun. Resmin en saklı yerlerine seni düşünerek bıraktım onları. Bu gizli not sadece senin için: ben hep senin renginde bir hayat istiyorum.`;
 const store = { get(k, d) { try { const v = localStorage.getItem('gonca_suluboya_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('gonca_suluboya_' + k, JSON.stringify(v)); } catch (e) { } } };
 { const best = store.get('best', 0), plays = store.get('plays', 0);
-  $('introBest').textContent = plays ? `Önceki resimlerde en çok ${best}/7 beyaz pati buldun. Bu sefer renkler ve patiler başka yerlerde.` : 'Kâğıdın kenarlarında ve her yerinde yedi beyaz pati saklı. Fırçayla üstünden geçince ortaya çıkarlar.'; }
+  $('introBest').textContent = plays ? `Önceki resimlerde en çok ${best}/7 beyaz pati buldun. Bu sefer renkler ve patiler başka yerlerde.` : 'Resmin içinde yedi beyaz pati saklı. Fırçayla üstünden geçince ortaya çıkarlar. Boya çizgilerin dışına taşmaz.'; }
 
 /* ---------------- renk bilimi: kırmızı-sarı-mavi karışımı ---------------- */
 const KEYS = ['', 'red', 'red+', 'yellow', 'yellow+', 'blue', 'blue+', 'orange', 'orange+', 'green', 'green+', 'purple', 'purple+', 'brown', 'brown+', 'white'];
@@ -293,9 +293,9 @@ function claim(r, force) {
   for (const y in rows) { const xs2 = rows[y].sort((a, b) => a - b); let s = xs2[0], p = s; for (let k = 1; k <= xs2.length; k++) { const x = xs2[k]; if (x !== p + 1) { cp.rect(s * C, y * C, (p - s + 1) * C, C); s = x; } p = x; } } r.clip = cp;
 }
 function buildSecrets() {
-  const shapes = [], gw = GW(); let tries = 0;
-  const ring = () => { const side = Math.floor(rnd(0, 4)), m = MARG / 2; return side === 0 ? [rnd(m, W - m), rnd(m - 8, m + 8)] : side === 1 ? [rnd(m, W - m), H - rnd(m - 8, m + 8)] : side === 2 ? [rnd(m - 8, m + 8), rnd(m + 30, H - m - 30)] : [W - rnd(m - 8, m + 8), rnd(m + 30, H - m - 30)]; };
-  while (shapes.length < 7 && tries++ < 400) { const p = shapes.length < 4 ? ring() : [rnd(MARG + 20, W - MARG - 20), rnd(MARG + 20, H - MARG - 20)]; if (shapes.every(s => Math.hypot(s.x - p[0], s.y - p[1]) > 110)) shapes.push({ x: p[0], y: p[1], kind: shapes.length % 3 === 2 ? 'heart' : 'paw', found: false, t: 0, rot: rnd(-.5, .5) }); }
+  const shapes = [], gw = GW(), hb = REG.find(r => r.id === 'heart').bb; let tries = 0;
+  const ok = (x, y) => { if (x > hb[0] - 40 && x < hb[2] + 40 && y > hb[1] - 40 && y < hb[3] + 40) return false; for (let a = 0; a < 8; a++) { const px = x + Math.cos(a * .785) * 26, py = y + Math.sin(a * .785) * 26; if (px < 0 || py < 0 || px >= W || py >= H || owner[Math.floor(py / C) * gw + Math.floor(px / C)] < 0) return false; } return owner[Math.floor(y / C) * gw + Math.floor(x / C)] >= 0; };
+  while (shapes.length < 7 && tries++ < 4000) { const x = rnd(MARG + 30, W - MARG - 30), y = rnd(MARG + 30, H - MARG - 30); if (!ok(x, y)) continue; if (shapes.every(s => Math.hypot(s.x - x, s.y - y) > 110)) shapes.push({ x, y, kind: shapes.length % 3 === 2 ? 'heart' : 'paw', found: false, t: 0, rot: rnd(-.5, .5) }); }
   secrets = shapes;
 }
 function secretPath(g, s) { g.save(); g.translate(s.x, s.y); g.rotate(s.rot); if (s.kind === 'paw') { g.beginPath(); g.ellipse(0, 7, 11, 9, 0, 0, TAU); for (const [x, y] of [[-13, -4], [-5, -13], [5, -13], [13, -4]]) { g.moveTo(x + 5, y); g.ellipse(x, y, 5, 6.5, 0, 0, TAU); } } else { g.beginPath(); g.moveTo(0, 12); g.bezierCurveTo(-24, -4, -10, -22, 0, -8); g.bezierCurveTo(10, -22, 24, -4, 0, 12); } g.restore(); }
@@ -350,16 +350,18 @@ function buildSketch() {
 const brush = { r: 24 }, ptr = { x: -99, y: -99, on: false };
 let strokePts = [], lastPt = null, lastBrushSfx = 0;
 function setCell(i, k) { const o = owner[i]; if (o >= 0) { const r = REG[o]; if (ck[i] === r.tIdx) r.good--; if (k === r.tIdx) r.good++; } ck[i] = k; }
+function inLines(o, fn) { const reg = REG[o]; if (!reg || !reg.clip) return; pg.save(); pg.setTransform(RES, 0, 0, RES, 0, 0); pg.clip(reg.path); pg.clip(reg.clip); fn(pg); pg.restore(); }
 function stampAt(x, y, r, mi) {
-  const g = pg; g.save(); g.setTransform(RES, 0, 0, RES, 0, 0);
-  if (!mi.rgb) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.16)'; for (const k of [1, .7]) { g.beginPath(); g.arc(x + rnd(-2, 2), y + rnd(-2, 2), r * k, 0, TAU); g.fill(); } }
-  else { const c = mi.rgb, jx = rnd(-r * .12, r * .12), jy = rnd(-r * .12, r * .12); g.fillStyle = rgba(c, .075); for (const k of [1, .76, .5]) { g.beginPath(); g.arc(x + jx * k, y + jy * k, r * k, 0, TAU); g.fill(); } g.strokeStyle = rgba(dark(c, .8), .05); g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r * .97, 0, TAU); g.stroke();
-    if (Math.random() < .25) { g.fillStyle = rgba(c, .035); g.beginPath(); g.arc(x + rnd(-r, r), y + rnd(-r, r), r * rnd(.3, .6), 0, TAU); g.fill(); } }
-  g.restore(); eraseMasks(g);
   const gw = GW(), kIdx = mi.rgb ? KEYS.indexOf(mi.key) : 0, touched = new Set();
-  for (let gy = Math.max(0, Math.floor((y - r) / C)); gy <= Math.min(GH() - 1, Math.floor((y + r) / C)); gy++) for (let gx = Math.max(0, Math.floor((x - r) / C)); gx <= Math.min(gw - 1, Math.floor((x + r) / C)); gx++) { if (Math.hypot(gx * C + C / 2 - x, gy * C + C / 2 - y) > r * .9) continue; const i = gy * gw + gx; setCell(i, kIdx); if (owner[i] >= 0) touched.add(owner[i]); }
-  for (const o of touched) evalRegion(REG[o], mi);
-  checkSecrets(x, y, r);
+  for (let gy = Math.max(0, Math.floor((y - r) / C)); gy <= Math.min(GH() - 1, Math.floor((y + r) / C)); gy++) for (let gx = Math.max(0, Math.floor((x - r) / C)); gx <= Math.min(gw - 1, Math.floor((x + r) / C)); gx++) { if (Math.hypot(gx * C + C / 2 - x, gy * C + C / 2 - y) > r * .9) continue; const i = gy * gw + gx; if (owner[i] < 0) continue; setCell(i, kIdx); touched.add(owner[i]); }
+  if (!touched.size) return;
+  const jx = rnd(-r * .12, r * .12), jy = rnd(-r * .12, r * .12), bx = rnd(-r, r), by = rnd(-r, r), bl = Math.random() < .25, br = r * rnd(.3, .6);
+  for (const o of touched) inLines(o, g => {
+    if (!mi.rgb) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = 'rgba(0,0,0,.16)'; for (const k of [1, .7]) { g.beginPath(); g.arc(x + jx * k, y + jy * k, r * k, 0, TAU); g.fill(); } }
+    else { const c = mi.rgb; g.fillStyle = rgba(c, .075); for (const k of [1, .76, .5]) { g.beginPath(); g.arc(x + jx * k, y + jy * k, r * k, 0, TAU); g.fill(); } g.strokeStyle = rgba(dark(c, .8), .05); g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, r * .97, 0, TAU); g.stroke();
+      if (bl) { g.fillStyle = rgba(c, .035); g.beginPath(); g.arc(x + bx, y + by, br, 0, TAU); g.fill(); } }
+  });
+  eraseMasks(pg); for (const o of touched) evalRegion(REG[o], mi); checkSecrets(x, y, r);
 }
 function evalRegion(r, mi) {
   if (r.done >= 0 || !r.active) return; const f = r.good / r.cnt;
@@ -561,7 +563,7 @@ function pointerMove(e) {
 }
 function pointerUp(e) {
   if (!down) return; const d = down; down = null; const mi = mixInfo();
-  if (mi.rgb && strokePts.length > 1) { pg.save(); pg.setTransform(RES, 0, 0, RES, 0, 0); for (const [x, y] of strokePts) { if (Math.random() < .6) continue; pg.fillStyle = rgba(mi.rgb, .035); pg.beginPath(); pg.ellipse(x + rnd(-6, 6), y + rnd(-6, 6), brush.r * rnd(1.1, 1.5), brush.r * rnd(.9, 1.3), rnd(0, 3), 0, TAU); pg.fill(); } pg.restore(); eraseMasks(pg); }
+  if (mi.rgb && strokePts.length > 1) { const gw = GW(); for (const [x, y] of strokePts) { if (Math.random() < .6 || x < 0 || y < 0 || x >= W || y >= H) continue; const o = owner[Math.floor(y / C) * gw + Math.floor(x / C)]; if (o < 0) continue; const ex = x + rnd(-6, 6), ey = y + rnd(-6, 6), rx = brush.r * rnd(1.1, 1.5), ry = brush.r * rnd(.9, 1.3), an = rnd(0, 3); inLines(o, g => { g.fillStyle = rgba(mi.rgb, .035); g.beginPath(); g.ellipse(ex, ey, rx, ry, an, 0, TAU); g.fill(); }); } eraseMasks(pg); }
   if (d.moved < 10 && TIME - d.t < .4) tapAt(d.x, d.y);
 }
 function tapAt(x, y) {
@@ -608,7 +610,8 @@ function init() {
 let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout(resize, 120); });
 addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { initAudio(); setMusic(!musicOn); } });
 init();
-window.__sb = { REG: () => REG, mix, toScreen, owner: () => owner, secrets: () => secrets, P: () => P, W: () => W, H: () => H, recipe, mixInfo, doneCount, get final() { return final; }, brush, get modal() { return modal; }, KEYS, cnt: () => ck.filter ? 0 : 0 };
+window.__sb = { REG: () => REG, mix, toScreen, owner: () => owner, secrets: () => secrets, P: () => P, W: () => W, H: () => H, recipe, mixInfo, doneCount, get final() { return final; }, brush, get modal() { return modal; }, KEYS, stats: () => { const o = pg.getImageData(0, 0, pg.canvas.width, pg.canvas.height).data, gw = GW(); let out = 0, inn = 0; for (let y = 0; y < pg.canvas.height; y += 3) for (let x = 0; x < pg.canvas.width; x += 3) { if (o[(y * pg.canvas.width + x) * 4 + 3] < 12) continue; const c = owner[Math.floor(y / RES / C) * gw + Math.floor(x / RES / C)]; c < 0 ? out++ : inn++; } return { boyaDisarida: out, boyaIcinde: inn }; },
+  secretsOk: () => secrets.every(s => { for (let a = 0; a < 16; a++) { const px = s.x + Math.cos(a / 16 * TAU) * 22, py = s.y + Math.sin(a / 16 * TAU) * 22; if (owner[Math.floor(py / C) * GW() + Math.floor(px / C)] < 0) return false; } return true; }) };
 </script>
 </body>
 </html>
