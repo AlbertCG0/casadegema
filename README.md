@@ -141,7 +141,7 @@ Want to build your own? The full prompt is in [`SKILL.md`](SKILL.md#the-full-pro
 
 `suluboya/` klasöründe, tek dosya (`suluboya/index.html`). Bahçe oyunuyla aynı suluboya dünyası ama tamamen farklı bir mekanik: kurşun kalemle çizilmiş boş bir kâğıdı boyayarak canlandırırsın.
 
-- **Boyaları karıştır:** Kırmızı, sarı, mavi ve beyaz. Sarı + mavi = yeşil, kırmızı + beyaz = pembe, üçü birden = kahverengi. Fırçayı sürükleyerek boyarsın, boya çizgilerin dışına taşmaz (boyama kitabı gibi); boş palet suyla çalışır ve boyayı siler.
+- **Boyaları karıştır:** Kırmızı, sarı, mavi ve beyaz. Sarı + mavi = yeşil, kırmızı + beyaz = pembe, üçü birden = kahverengi. Fırçayı sürükleyerek boyarsın, fırçayı hangi bölgede başlattıysan boya yalnızca o bölgede kalır, başka nesnelere ve çizgilerin dışına taşmaz (boyama kitabı gibi); boş palet suyla çalışır ve boyayı siler.
 - **12 bölge, 12 renk:** Her şey kendi rengini ister (güneş, çatı, çiçekler, gölet, gökyüzü, Pamuk...). Dokununca hangi rengi istediğini söyler. Doğru rengi bulduğun yer uyanır: güneş gülümser, pencereler yanar, bacadan kalpler çıkar, balıklar yüzer, kedi gözünü açar.
 - **Her oyunda başka renkler:** Gökyüzü leylak ya da şeftali, ağaç pembe ya da yeşil olabilir.
 - **Pamuk:** Kâğıtta uyuyan kedi hem hedeflerden biri hem yardımcı. Dokununca boyaları nasıl karıştıracağını söyler.

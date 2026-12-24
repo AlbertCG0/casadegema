@@ -294,7 +294,7 @@ function claim(r, force) {
 }
 function buildSecrets() {
   const shapes = [], gw = GW(), hb = REG.find(r => r.id === 'heart').bb; let tries = 0;
-  const ok = (x, y) => { if (x > hb[0] - 40 && x < hb[2] + 40 && y > hb[1] - 40 && y < hb[3] + 40) return false; for (let a = 0; a < 8; a++) { const px = x + Math.cos(a * .785) * 26, py = y + Math.sin(a * .785) * 26; if (px < 0 || py < 0 || px >= W || py >= H || owner[Math.floor(py / C) * gw + Math.floor(px / C)] < 0) return false; } return owner[Math.floor(y / C) * gw + Math.floor(x / C)] >= 0; };
+  const ok = (x, y) => { if (x > hb[0] - 40 && x < hb[2] + 40 && y > hb[1] - 40 && y < hb[3] + 40) return false; const o0 = owner[Math.floor(y / C) * gw + Math.floor(x / C)]; if (o0 < 0) return false; for (const rad of [13, 26]) for (let a = 0; a < 8; a++) { const px = x + Math.cos(a * .785) * rad, py = y + Math.sin(a * .785) * rad; if (px < 0 || py < 0 || px >= W || py >= H || owner[Math.floor(py / C) * gw + Math.floor(px / C)] !== o0) return false; } return true; };
   while (shapes.length < 7 && tries++ < 4000) { const x = rnd(MARG + 30, W - MARG - 30), y = rnd(MARG + 30, H - MARG - 30); if (!ok(x, y)) continue; if (shapes.every(s => Math.hypot(s.x - x, s.y - y) > 110)) shapes.push({ x, y, kind: shapes.length % 3 === 2 ? 'heart' : 'paw', found: false, t: 0, rot: rnd(-.5, .5) }); }
   secrets = shapes;
 }
@@ -348,12 +348,12 @@ function buildSketch() {
 
 /* ---------------- boyama: fırça, hücreler, tamamlanma ---------------- */
 const brush = { r: 24 }, ptr = { x: -99, y: -99, on: false };
-let strokePts = [], lastPt = null, lastBrushSfx = 0;
+let strokePts = [], lastPt = null, lastBrushSfx = 0, lockO = -1, lockSay = 0;
 function setCell(i, k) { const o = owner[i]; if (o >= 0) { const r = REG[o]; if (ck[i] === r.tIdx) r.good--; if (k === r.tIdx) r.good++; } ck[i] = k; }
 function inLines(o, fn) { const reg = REG[o]; if (!reg || !reg.clip) return; pg.save(); pg.setTransform(RES, 0, 0, RES, 0, 0); pg.clip(reg.path); pg.clip(reg.clip); fn(pg); pg.restore(); }
 function stampAt(x, y, r, mi) {
   const gw = GW(), kIdx = mi.rgb ? KEYS.indexOf(mi.key) : 0, touched = new Set();
-  for (let gy = Math.max(0, Math.floor((y - r) / C)); gy <= Math.min(GH() - 1, Math.floor((y + r) / C)); gy++) for (let gx = Math.max(0, Math.floor((x - r) / C)); gx <= Math.min(gw - 1, Math.floor((x + r) / C)); gx++) { if (Math.hypot(gx * C + C / 2 - x, gy * C + C / 2 - y) > r * .9) continue; const i = gy * gw + gx; if (owner[i] < 0) continue; setCell(i, kIdx); touched.add(owner[i]); }
+  for (let gy = Math.max(0, Math.floor((y - r) / C)); gy <= Math.min(GH() - 1, Math.floor((y + r) / C)); gy++) for (let gx = Math.max(0, Math.floor((x - r) / C)); gx <= Math.min(gw - 1, Math.floor((x + r) / C)); gx++) { if (Math.hypot(gx * C + C / 2 - x, gy * C + C / 2 - y) > r * .9) continue; const i = gy * gw + gx; if (owner[i] !== lockO) continue; setCell(i, kIdx); touched.add(owner[i]); }
   if (!touched.size) return;
   const jx = rnd(-r * .12, r * .12), jy = rnd(-r * .12, r * .12), bx = rnd(-r, r), by = rnd(-r, r), bl = Math.random() < .25, br = r * rnd(.3, .6);
   for (const o of touched) inLines(o, g => {
@@ -555,15 +555,16 @@ let down = null;
 function pointerDown(e) {
   if (!started || modal) return; idle = 0; initAudio(); const [x, y] = toStage(e.clientX, e.clientY); try { cv.setPointerCapture(e.pointerId); } catch (_) { }
   ptr.x = x; ptr.y = y; ptr.on = true; if (sandbox) { launchFW(x, clamp(y - 40, MARG, P.hy), Math.random() < .35 ? 'heart' : null); return; }
-  down = { x, y, t: TIME, moved: 0 }; strokePts = []; lastPt = [x, y]; stampAt(x, y, brush.r, mixInfo()); strokePts.push([x, y]);
+  lockO = (x >= 0 && y >= 0 && x < W && y < H) ? owner[Math.floor(y / C) * GW() + Math.floor(x / C)] : -1; down = { x, y, t: TIME, moved: 0 }; strokePts = []; lastPt = [x, y]; stampAt(x, y, brush.r, mixInfo()); strokePts.push([x, y]);
 }
 function pointerMove(e) {
   const [x, y] = toStage(e.clientX, e.clientY); ptr.x = x; ptr.y = y; ptr.on = true; if (!down) return; idle = 0; down.moved += Math.hypot(x - lastPt[0], y - lastPt[1]);
+  if (lockO < 0 && down.moved > 40 && TIME - lockSay > 8) { lockSay = TIME; say('Fırçayı bir bölgenin içinde başlat. Boya o bölgede kalır.', 4000); }
   const d = Math.hypot(x - lastPt[0], y - lastPt[1]), step = brush.r * .4, mi = mixInfo(); if (d >= step) { const n = Math.floor(d / step); for (let i = 1; i <= n; i++) { const px = lerp(lastPt[0], x, i / n), py = lerp(lastPt[1], y, i / n); stampAt(px, py, brush.r, mi); if (i % 3 === 0) strokePts.push([px, py]); } lastPt = [x, y]; if (TIME - lastBrushSfx > .11) { lastBrushSfx = TIME; SFX.brush(); } }
 }
 function pointerUp(e) {
   if (!down) return; const d = down; down = null; const mi = mixInfo();
-  if (mi.rgb && strokePts.length > 1) { const gw = GW(); for (const [x, y] of strokePts) { if (Math.random() < .6 || x < 0 || y < 0 || x >= W || y >= H) continue; const o = owner[Math.floor(y / C) * gw + Math.floor(x / C)]; if (o < 0) continue; const ex = x + rnd(-6, 6), ey = y + rnd(-6, 6), rx = brush.r * rnd(1.1, 1.5), ry = brush.r * rnd(.9, 1.3), an = rnd(0, 3); inLines(o, g => { g.fillStyle = rgba(mi.rgb, .035); g.beginPath(); g.ellipse(ex, ey, rx, ry, an, 0, TAU); g.fill(); }); } eraseMasks(pg); }
+  if (mi.rgb && strokePts.length > 1) { const gw = GW(); for (const [x, y] of strokePts) { if (Math.random() < .6 || x < 0 || y < 0 || x >= W || y >= H) continue; const o = owner[Math.floor(y / C) * gw + Math.floor(x / C)]; if (o < 0 || o !== lockO) continue; const ex = x + rnd(-6, 6), ey = y + rnd(-6, 6), rx = brush.r * rnd(1.1, 1.5), ry = brush.r * rnd(.9, 1.3), an = rnd(0, 3); inLines(o, g => { g.fillStyle = rgba(mi.rgb, .035); g.beginPath(); g.ellipse(ex, ey, rx, ry, an, 0, TAU); g.fill(); }); } eraseMasks(pg); }
   if (d.moved < 10 && TIME - d.t < .4) tapAt(d.x, d.y);
 }
 function tapAt(x, y) {
@@ -601,6 +602,7 @@ function frame(ts) {
   ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(pL, 0, 0, W, H); ctx.drawImage(sketchC, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
   drawAlive(ctx, dt); drawDemo(ctx); drawHeartHint(ctx); drawGlows(ctx); drawParticles(ctx, dt); drawFW(ctx); drawHintRing(ctx);
   if (final) { const t = TIME - final.t0; if (t > 2) drawSignature(ctx, clamp((t - 2) / 4, 0, 1)); }
+  if (down && lockO >= 0 && REG[lockO]) { ctx.save(); ctx.strokeStyle = 'rgba(120,90,110,.55)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.stroke(REG[lockO].path); ctx.restore(); }
   if (ptr.on && started && !modal && !sandbox) { const mi = mixInfo(); ctx.strokeStyle = mi.rgb ? rgba(mi.rgb, .9) : 'rgba(120,150,200,.8)'; ctx.lineWidth = 2; ctx.setLineDash(mi.rgb ? [] : [4, 4]); ctx.beginPath(); ctx.arc(ptr.x, ptr.y, brush.r, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   ctx.restore(); positionSay(); requestAnimationFrame(frame);
 }
@@ -611,6 +613,7 @@ let rT = 0; addEventListener('resize', () => { clearTimeout(rT); rT = setTimeout
 addEventListener('keydown', e => { if (e.key === 'm' || e.key === 'M') { initAudio(); setMusic(!musicOn); } });
 init();
 window.__sb = { REG: () => REG, mix, toScreen, owner: () => owner, secrets: () => secrets, P: () => P, W: () => W, H: () => H, recipe, mixInfo, doneCount, get final() { return final; }, brush, get modal() { return modal; }, KEYS, stats: () => { const o = pg.getImageData(0, 0, pg.canvas.width, pg.canvas.height).data, gw = GW(); let out = 0, inn = 0; for (let y = 0; y < pg.canvas.height; y += 3) for (let x = 0; x < pg.canvas.width; x += 3) { if (o[(y * pg.canvas.width + x) * 4 + 3] < 12) continue; const c = owner[Math.floor(y / RES / C) * gw + Math.floor(x / RES / C)]; c < 0 ? out++ : inn++; } return { boyaDisarida: out, boyaIcinde: inn }; },
+  paintedOwners: () => { const o = pg.getImageData(0, 0, pg.canvas.width, pg.canvas.height).data, gw = GW(), set = {}; for (let y = 0; y < pg.canvas.height; y += 3) for (let x = 0; x < pg.canvas.width; x += 3) { if (o[(y * pg.canvas.width + x) * 4 + 3] < 12) continue; const c = owner[Math.floor(y / RES / C) * gw + Math.floor(x / RES / C)]; const id = c < 0 ? 'DISARI' : REG[c].id; set[id] = (set[id] || 0) + 1; } return set; },
   secretsOk: () => secrets.every(s => { for (let a = 0; a < 16; a++) { const px = s.x + Math.cos(a / 16 * TAU) * 22, py = s.y + Math.sin(a / 16 * TAU) * 22; if (owner[Math.floor(py / C) * GW() + Math.floor(px / C)] < 0) return false; } return true; }) };
 </script>
 </body>
