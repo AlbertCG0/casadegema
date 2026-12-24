@@ -32,6 +32,12 @@
   #mixName small u{width:7px;height:7px;border-radius:50%;display:block}
   .tb{border:0;cursor:pointer;border-radius:999px;padding:8px 12px;background:rgba(255,255,255,.65);font:italic 13px Georgia,serif;color:#7a6250;box-shadow:0 1px 5px rgba(60,40,70,.18)}
   .tb:active{transform:scale(.95)}
+  #coach{position:fixed;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:10px;padding:8px 16px 8px 10px;border-radius:999px;background:rgba(255,250,242,.98);box-shadow:0 3px 16px rgba(60,40,70,.3);z-index:6;max-width:calc(100vw - 16px);box-sizing:border-box;font:italic 14px/1.3 Georgia,serif;color:#6b4a3a}
+  #coach.on{display:flex}
+  #coach .cs{width:26px;height:26px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px rgba(120,100,90,.45)}
+  #coach b{font-style:normal;color:#b3164f}
+  .pig.hl,.tb.hl{animation:hl .9s ease-in-out infinite}
+  @keyframes hl{50%{transform:scale(1.2);filter:drop-shadow(0 0 9px rgba(255,190,60,1))}}
   #say{box-sizing:border-box;position:fixed;left:50%;top:80px;transform:translate(-50%,-10px);width:max-content;max-width:min(380px,calc(100vw - 24px));
     display:flex;gap:10px;align-items:center;padding:9px 16px 9px 10px;border-radius:22px;background:rgba(255,250,242,.97);
     box-shadow:0 3px 18px rgba(60,40,70,.3);font:italic 14px/1.35 Georgia,serif;color:#6b4a3a;opacity:0;pointer-events:none;transition:opacity .4s,transform .4s;z-index:8}
@@ -76,16 +82,17 @@
     <div id="well"><div id="sw"></div><div id="mixName">su</div></div>
     <button id="clear" class="tb" type="button">temizle</button>
     <button id="size" class="tb" type="button">kalın</button>
+    <button id="hintBtn" class="tb" type="button">💡 ipucu</button>
   </div>
 </div>
+<div id="coach"><i class="cs" id="coachSw"></i><span id="coachTx"></span></div>
 <div id="say"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M7 16l4-10 8 6h2l8-6 4 10v10c0 7-6 11-13 11S7 33 7 26z" fill="#fbf6ee" stroke="#c9b5a0" stroke-width="1.4"/><path d="M26 10l5-4 3 8z" fill="#e9a65b"/><circle cx="14.5" cy="21" r="2" fill="#3a2a22"/><circle cx="25.5" cy="21" r="2" fill="#3a2a22"/><path d="M18.5 25l1.5 2 1.5-2z" fill="#ef8fa6"/><path d="M20 27c-1 2-3 2-4 1M20 27c1 2 3 2 4 1" stroke="#3a2a22" stroke-width="1" fill="none"/></svg><span id="sayText"></span></div>
 
 <div id="intro" class="veil"><div class="card">
   <div class="big">Gonca'nın Suluboyası</div>
   <div class="sub">GONCA İÇİN · YENİ OYUN</div>
-  <p>Önünde kurşun kalemle çizilmiş boş bir kâğıt var. Altındaki dünya sadece senin renklerini bekliyor.</p>
-  <p>Dört boyayı karıştır, fırçanı sürükle. Doğru rengi bulduğun her yer uyanır: güneş gülümser, çiçekler açar, ev ışıldar.</p>
-  <p>Bir şeye dokunursan hangi rengi istediğini söyler. Takılırsan kâğıtta uyuyan Pamuk'a dokun, boyaları nasıl karıştıracağını gösterir.</p>
+  <p>Önünde kurşun kalemle çizilmiş boş bir kâğıt var. Altındaki dünya senin renklerini bekliyor.</p>
+  <p style="text-align:left;max-width:420px;margin:.8em auto"><b>1 · 🎨 Boyaya dokun.</b> Palete düşer. İki boyaya dokunursan karışır: sarı + mavi yeşil olur.<br><b>2 · 🖌️ Fırçanı sürükle.</b> Kâğıdın üstünde parmağınla ya da fareyle boya.<br><b>3 · ✨ Doğru rengi bulduğun yer canlanır.</b> Ekranın altındaki çubuk her adımda ne yapacağını söyler, boyalar da yanıp sönerek yolu gösterir.</p>
   <p class="best" id="introBest"></p>
   <div class="btns"><button id="introGo" class="btn" type="button">Fırçayı al 🎨</button></div>
   <p style="font-size:13px;opacity:.7">Sesi açmayı unutma, resim büyüdükçe müzik de büyür.</p>
@@ -154,6 +161,7 @@ function mixInfo(m = mix) {
   return { key, rgb: rgb.map(Math.round), name: NAMES[key] };
 }
 function keyRgb(key) { const light = key.endsWith('+'), h = key.replace('+', ''); const c = { red: [1, 0, 0], yellow: [0, 1, 0], blue: [0, 0, 1], orange: [1, 1, 0], green: [0, 1, 1], purple: [1, 0, 1], brown: [1, 1, 1] }[h]; let rgb = ryb(...c); if (light) rgb = rgb.map(v => lerp(v, 255, .5)); return rgb.map(Math.round); }
+function lettersOf(key) { return ({ red: 'r', yellow: 'y', blue: 'b', orange: 'ry', green: 'yb', purple: 'rb', brown: 'ryb' }[key.replace('+', '')]) + (key.endsWith('+') ? 'w' : ''); }
 function recipe(key) { const h = key.replace('+', ''), p = { red: 'r', yellow: 'y', blue: 'b', orange: 'ry', green: 'yb', purple: 'rb', brown: 'ryb' }[h] + (key.endsWith('+') ? 'w' : ''); return p.split('').map(c => PARTS[c]); }
 const rgba = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 const dark = (c, k = .7) => c.map(v => Math.round(v * k));
@@ -164,7 +172,7 @@ let dpr = 1, cw = 0, ch = 0, W = 1200, H = 720, S = 1, OX = 0, OY = 0, narrow = 
 const narrowMode = innerWidth / innerHeight < .85;
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2); cw = innerWidth; ch = innerHeight; cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
-  const palH = $('palette').offsetHeight + 22, top = 52, avail = ch - palH - top;
+  const palH = $('palette').offsetHeight + 22 + 40, top = 52, avail = ch - palH - top;
   S = Math.min((cw - 8) / W, avail / H); OX = (cw - W * S) / 2; OY = top + Math.max(0, (avail - H * S) / 2); buildBg();
 }
 const toStage = (cx, cy) => [(cx - OX) / S, (cy - OY) / S];
@@ -356,7 +364,7 @@ function stampAt(x, y, r, mi) {
 function evalRegion(r, mi) {
   if (r.done >= 0 || !r.active) return; const f = r.good / r.cnt;
   if (f >= .6) completeRegion(r);
-  else if (mi.rgb && mi.key !== r.target && TIME - r.say > 7) { const wrong = r.list.filter(i => ck[i] && ck[i] !== r.tIdx).length / r.cnt; if (wrong > .3) { r.say = TIME; const near = mi.key.replace('+', '') === r.target.replace('+', ''); say(near ? `${r.name} için ${NAMES[r.target]} lazım, ton biraz farklı.` : `${r.name} başka bir ton istiyor. Dokunursan hangisi olduğunu söylerim.`, 5200); } }
+  else if (mi.rgb && mi.key !== r.target && TIME - r.say > 7) { const wrong = r.list.filter(i => ck[i] && ck[i] !== r.tIdx).length / r.cnt; if (wrong > .3) { r.say = TIME; const near = mi.key.replace('+', '') === r.target.replace('+', ''); say(near ? `${r.name} için ${NAMES[r.target]} lazım, ton biraz farklı. ${recipeText(r.target)[0].toUpperCase() + recipeText(r.target).slice(1)}.` : `${r.name} başka bir ton istiyor: ${NAMES[r.target]}. ${recipeText(r.target)[0].toUpperCase() + recipeText(r.target).slice(1)}.`, 6500); } }
 }
 function completeRegion(r) {
   r.done = TIME; r.fill = { t: 0, n: 0 }; for (const i of r.list) setCell(i, r.tIdx); SFX.done(r.idx); burst(r.cx, r.cy, 22, r.rgb); idle = 0; hintLv = 0; updateCounter();
@@ -388,11 +396,12 @@ function positionSay() {
 }
 function nextTarget() { const rs = REG.filter(r => r.active && r.done < 0); if (!rs.length) return null; return rs.sort((a, b) => recipe(a.target).length - recipe(b.target).length || a.idx - b.idx)[0]; }
 function hintText(r, lv) { if (lv <= 1) return `${r.name} ${NAMES[r.target]} olmak istiyor. Ona dokunursan her zaman hatırlatırım.`; const rc = recipe(r.target); return `${NAMES[r.target][0].toUpperCase() + NAMES[r.target].slice(1)} için ${rc.length === 1 ? rc[0] + ' boyayı tek başına kullan' : rc.slice(0, -1).join(', ') + ' ve ' + rc[rc.length - 1] + ' karıştır'}. Sonra ${r.name.toLowerCase()} üstünde fırçanı gezdir.`; }
-function autoHelp() { if (!started || modal || final || sandbox) return; if (idle < 1) nextAuto = 18; const r = nextTarget(); if (!r) return; if (idle > nextAuto) { hintLv = Math.min(2, hintLv + 1); catMeowT = TIME; SFX.meow(); say('Miyav! ' + hintText(r, hintLv), 8000); nextAuto = idle + 22; } }
-function catTap() { catMeowT = TIME; SFX.meow(); idle = 0; for (let i = 0; i < 4; i++) setTimeout(() => particles.push(heartP(P.cat.x + rnd(-20, 20), P.cat.y - 130 * P.cat.s)), i * 120); const r = nextTarget(); const left = secrets.filter(s => !s.found).length;
+function autoHelp() { if (!started || modal || final || sandbox) return; if (idle < 1) nextAuto = 18; const r = nextTarget(); if (!r) return; if (idle > nextAuto) { hintLv = Math.min(2, hintLv + 1); catMeowT = TIME; SFX.meow(); say('Miyav! ' + hintText(r, hintLv), 8000); nextAuto = idle + 22; coachUntil = TIME + 22; } }
+function catTap() { coachUntil = TIME + 25; catMeowT = TIME; SFX.meow(); idle = 0; for (let i = 0; i < 4; i++) setTimeout(() => particles.push(heartP(P.cat.x + rnd(-20, 20), P.cat.y - 130 * P.cat.s)), i * 120); const r = nextTarget(); const left = secrets.filter(s => !s.found).length;
   if (!r) { say(final ? 'Mırr... Resmin tadını çıkar.' : 'Hepsi tamam.', 5000); return; } hintLv = Math.max(hintLv, 1); const lv = ++catTap.n; say('Miyav! ' + hintText(r, lv > 1 ? 2 : 1) + (lv > 2 && left ? ` Bu arada kâğıtta ${left} gizli beyaz iz var.` : ''), 9000); }
 catTap.n = 0;
-function regionWish(r) { if (r.id === 'cat') return `Ben ${NAMES[r.target]} olmak istiyorum.`; return `${r.name} ${NAMES[r.target]} olmak istiyor.`; }
+function recipeText(key) { const rc = recipe(key); return rc.length === 1 ? `${rc[0]} boyayı tek başına kullan` : `${rc.join(' + ')} karıştır`; }
+function regionWish(r) { const w = r.id === 'cat' ? `Ben ${NAMES[r.target]} olmak istiyorum.` : `${r.name} ${NAMES[r.target]} olmak istiyor.`; return `${w} Bunun için ${recipeText(r.target)}.`; }
 
 /* ---------------- parçacıklar ---------------- */
 const particles = [];
@@ -488,9 +497,42 @@ function drawHeartHint(g) {
 }
 function drawSecrets(g) { for (const s of secrets) { if (!s.found) continue; const t = TIME - s.t; if (t < .6) { g.save(); g.translate(s.x, s.y); g.scale(1 + .4 * Math.sin(Math.min(1, t / .6) * Math.PI), 1 + .4 * Math.sin(Math.min(1, t / .6) * Math.PI)); g.translate(-s.x, -s.y); g.globalAlpha = .9; g.fillStyle = 'rgba(255,255,255,.0)'; g.restore(); } } }
 function drawHintRing(g) {
-  if (idle < 14 || final || modal || !started || sandbox) return; const r = nextTarget(); if (!r) return; const t = (TIME % 1.7) / 1.7, rad = Math.max(r.bb[2] - r.bb[0], r.bb[3] - r.bb[1]) * .5 + 8;
+  if (!(idle >= 14 || coachActive()) || final || modal || !started || sandbox) return; const r = nextTarget(); if (!r) return; const t = (TIME % 1.7) / 1.7, rad = Math.max(r.bb[2] - r.bb[0], r.bb[3] - r.bb[1]) * .5 + 8;
   g.save(); g.strokeStyle = `rgba(190,90,130,${.85 * (1 - t)})`; g.lineWidth = 3; g.setLineDash([8, 6]); g.beginPath(); g.arc(r.cx, r.cy, rad + t * 26, 0, TAU); g.stroke(); g.setLineDash([]);
   g.fillStyle = rgba(r.rgb); g.strokeStyle = '#fff'; g.lineWidth = 3; g.beginPath(); g.arc(r.cx, r.cy - rad - 20, 12, 0, TAU); g.fill(); g.stroke(); g.restore();
+}
+
+
+/* ---------------- adım adım ipucu çubuğu ---------------- */
+let coachUntil = 0, coachKey = '';
+const WHERE = { sky: 'gökyüzünün', sun: 'güneşin', crown: 'ağacın yapraklarının', trunk: 'ağacın gövdesinin', roof: 'çatının', wall: 'evin duvarının', cat: "Pamuk'un", pond: 'gölün', hill: 'çimenlerin', heart: 'kalbin' };
+const coachActive = () => started && !modal && !final && !sandbox && (doneCount() < 3 || TIME < coachUntil);
+function coachState() {
+  const r = nextTarget(); if (!r) return null; const mi = mixInfo(); if (mi.key === r.target) return { r, step: 'paint' };
+  const want = lettersOf(r.target).split(''), have = ['r', 'y', 'b', 'w'].filter(l => mix[l] > 0), extra = have.filter(l => !want.includes(l)), missing = want.filter(l => !have.includes(l));
+  if (extra.length || (!missing.length && mi.key !== r.target)) return { r, step: 'clear' }; return { r, step: 'add', missing };
+}
+function updateCoach() {
+  const el = $('coach'), on = coachActive(), st = on ? coachState() : null;
+  if (!st) { el.classList.remove('on'); document.querySelectorAll('.hl').forEach(x => x.classList.remove('hl')); coachKey = ''; return; }
+  const { r } = st, ws = r.id.startsWith('fl') ? 'işaretli çiçeğin' : WHERE[r.id] || r.name.toLowerCase(), nm = NAMES[r.target];
+  let tx = st.step === 'add' ? `<b>${r.name}</b> ${nm} olacak. Şimdi ${st.missing.map(l => `<b>${PARTS[l]}</b>`).join(' ve ')} boyaya dokun.`
+    : st.step === 'clear' ? `Karışım ${nm} olmadı. Önce <b>temizle</b> düğmesine bas, sonra ${recipe(r.target).length > 1 ? recipe(r.target).join(' + ') + ' boyalarına' : recipe(r.target)[0] + ' boyaya'} dokun.`
+    : `Karışım hazır: <b>${nm}</b>. Şimdi fırçanı ${ws} <b>üstünde sürükle</b>.`;
+  const key = st.step + r.id + (st.missing || []).join('') + nm + mix.r + mix.y + mix.b + mix.w; if (key === coachKey) return; coachKey = key;
+  $('coachTx').innerHTML = tx; $('coachSw').style.background = `rgb(${r.rgb})`; el.classList.add('on'); el.style.bottom = ($('palette').offsetHeight + 20) + 'px';
+  document.querySelectorAll('.pig').forEach(b => b.classList.toggle('hl', st.step === 'add' && st.missing.includes(b.dataset.p))); $('clear').classList.toggle('hl', st.step === 'clear');
+}
+function demoPath(r) {
+  if (r.demo) return r.demo; const gw = GW(), rows = {}; for (const i of r.list) { const y = Math.floor(i / gw), x = i % gw; const q = rows[y] ||= [x, x]; q[0] = Math.min(q[0], x); q[1] = Math.max(q[1], x); }
+  const ys = Object.keys(rows).map(Number).sort((a, b) => a - b), pts = []; const fr = ys.length < 6 ? [.5] : [.3, .55, .8]; fr.forEach((f, k) => { const y = ys[Math.floor(f * (ys.length - 1))], q = rows[y], x0 = q[0] * C + 8, x1 = (q[1] + 1) * C - 8, yy = y * C + 3; if (k % 2) pts.push([x1, yy], [x0, yy]); else pts.push([x0, yy], [x1, yy]); }); return r.demo = pts;
+}
+function drawDemo(g) {
+  if (!coachActive()) return; const st = coachState(); if (!st || st.step !== 'paint') return; const pts = demoPath(st.r); if (pts.length < 2) return;
+  const segs = [], tot = pts.slice(1).reduce((a, p, i) => { const d = Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]); segs.push(d); return a + d; }, 0), u = (TIME * .4) % 1.25, tgt = Math.min(1, u) * tot; let acc = 0, hx = pts[0][0], hy = pts[0][1];
+  g.save(); g.strokeStyle = rgba(st.r.rgb, .55); g.lineWidth = 8; g.lineCap = 'round'; g.setLineDash([2, 14]); g.beginPath(); g.moveTo(...pts[0]);
+  for (let i = 0; i < segs.length; i++) { if (acc + segs[i] <= tgt) { g.lineTo(...pts[i + 1]); acc += segs[i]; hx = pts[i + 1][0]; hy = pts[i + 1][1]; } else { const t = (tgt - acc) / segs[i]; hx = lerp(pts[i][0], pts[i + 1][0], t); hy = lerp(pts[i][1], pts[i + 1][1], t); g.lineTo(hx, hy); break; } } g.stroke(); g.setLineDash([]);
+  g.globalAlpha = u > 1 ? Math.max(0, 1 - (u - 1) * 4) : 1; g.font = '30px serif'; g.textAlign = 'left'; g.fillText('👆', hx - 8, hy + 22); g.restore();
 }
 
 /* ---------------- final ---------------- */
@@ -532,9 +574,10 @@ function tapAt(x, y) {
 cv.addEventListener('pointerdown', pointerDown); cv.addEventListener('pointermove', pointerMove); cv.addEventListener('pointerup', pointerUp); cv.addEventListener('pointercancel', pointerUp); cv.addEventListener('pointerleave', () => { if (!down) ptr.on = false; });
 
 /* ---------------- palet ---------------- */
-function updateWell() { const mi = mixInfo(); $('sw').style.background = mi.rgb ? `rgb(${mi.rgb})` : 'linear-gradient(135deg,#fff,#dfe9f5)'; const dots = ['r', 'y', 'b', 'w'].flatMap(k => Array(mix[k]).fill(PCOL[k])).map(c => `<u style="background:${c};box-shadow:0 0 0 1px rgba(120,100,90,.35)"></u>`).join(''); $('mixName').innerHTML = `${mi.name}<small>${dots}</small>`; }
+function updateWell() { const mi = mixInfo(); $('sw').style.background = mi.rgb ? `rgb(${mi.rgb})` : 'linear-gradient(135deg,#fff,#dfe9f5)'; const dots = ['r', 'y', 'b', 'w'].flatMap(k => Array(mix[k]).fill(PCOL[k])).map(c => `<u style="background:${c};box-shadow:0 0 0 1px rgba(120,100,90,.35)"></u>`).join(''); $('mixName').innerHTML = `${mi.rgb ? mi.name : 'boş · su'}<small>${dots}</small>`; }
 document.querySelectorAll('.pig').forEach(b => b.addEventListener('click', () => { initAudio(); const k = b.dataset.p; if (mix.r + mix.y + mix.b + mix.w >= 7) { say('Palet doldu. Temizle diyerek yeniden başlayabilirsin.', 3000); return; } mix[k]++; SFX.plop(['r', 'y', 'b', 'w'].indexOf(k) * 2 + mix.r + mix.y + mix.b + mix.w); updateWell(); idle = 0; }));
 $('clear').addEventListener('click', () => { initAudio(); mix.r = mix.y = mix.b = mix.w = 0; SFX.clear(); updateWell(); idle = 0; });
+$('hintBtn').addEventListener('click', () => { initAudio(); coachUntil = TIME + 30; coachKey = ''; idle = 0; });
 $('size').addEventListener('click', () => { brush.r = brush.r > 20 ? 12 : 24; $('size').textContent = brush.r > 20 ? 'kalın' : 'ince'; });
 
 /* ---------------- kaydet ---------------- */
@@ -544,17 +587,17 @@ function snapshot(scale = 2) {
 $('saveImg').addEventListener('click', () => { const c = snapshot(2); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `${NAME}-suluboya.png`; document.body.appendChild(a); a.click(); a.remove(); }, 'image/png'); });
 $('viewImg').addEventListener('click', () => { $('finale').classList.add('off'); modal = false; sandbox = true; say('Ekrana dokun, havai fişek çıksın. Resim senin.', 5000); });
 $('again').addEventListener('click', () => location.reload());
-$('introGo').addEventListener('click', () => { $('intro').classList.add('off'); started = true; initAudio(); setMusic(true); setTimeout(() => $('intro').remove(), 1300); setTimeout(() => { catMeowT = TIME; SFX.meow(); say(`Miyav! ${NAME}, günaydın. Önce güneşi boyayalım: sarı boyaya dokun, sonra fırçanı güneşin üstünde gezdir.`, 9000); }, 1000); });
+$('introGo').addEventListener('click', () => { $('intro').classList.add('off'); started = true; initAudio(); setMusic(true); setTimeout(() => $('intro').remove(), 1300); setTimeout(() => { catMeowT = TIME; SFX.meow(); say(`Miyav! ${NAME}, günaydın. Altta bir ipucu çubuğu var, sana her adımı söyleyecek. Takılırsan bana dokun.`, 8000); }, 1000); });
 
 /* ---------------- döngü ---------------- */
 let last = 0;
 function frame(ts) {
   const dt = Math.min(.05, (ts - last) / 1000 || .016); last = ts; TIME += dt; if (started && !modal && !final) idle += dt;
-  updateFill(dt); updateFW(dt); updateFinale(); autoHelp();
+  updateFill(dt); updateFW(dt); updateFinale(); autoHelp(); updateCoach();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(bgC, 0, 0);
   ctx.setTransform(dpr * S, 0, 0, dpr * S, dpr * OX, dpr * OY); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
   ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(pL, 0, 0, W, H); ctx.drawImage(sketchC, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over';
-  drawAlive(ctx, dt); drawHeartHint(ctx); drawGlows(ctx); drawParticles(ctx, dt); drawFW(ctx); drawHintRing(ctx);
+  drawAlive(ctx, dt); drawDemo(ctx); drawHeartHint(ctx); drawGlows(ctx); drawParticles(ctx, dt); drawFW(ctx); drawHintRing(ctx);
   if (final) { const t = TIME - final.t0; if (t > 2) drawSignature(ctx, clamp((t - 2) / 4, 0, 1)); }
   if (ptr.on && started && !modal && !sandbox) { const mi = mixInfo(); ctx.strokeStyle = mi.rgb ? rgba(mi.rgb, .9) : 'rgba(120,150,200,.8)'; ctx.lineWidth = 2; ctx.setLineDash(mi.rgb ? [] : [4, 4]); ctx.beginPath(); ctx.arc(ptr.x, ptr.y, brush.r, 0, TAU); ctx.stroke(); ctx.setLineDash([]); }
   ctx.restore(); positionSay(); requestAnimationFrame(frame);
