@@ -137,16 +137,14 @@ Want to build your own? The full prompt is in [`SKILL.md`](SKILL.md#the-full-pro
 
 [MIT](LICENSE) — make one for someone you love.
 
-## 🎨 Gonca'nın Suluboyası (yeni bağımsız oyun)
+## 🎄 Gonca'nın Yılbaşı Kartı
 
-`suluboya/` klasöründe, tek dosya (`suluboya/index.html`). Bahçe oyunuyla aynı suluboya dünyası ama tamamen farklı bir mekanik: kurşun kalemle çizilmiş boş bir kâğıdı boyayarak canlandırırsın.
+`suluboya/index.html`, tek dosya. Kurşun kalemle çizilmiş karlı bir Konya gecesi; renkleri verdikçe kart canlanır.
 
-- **Boyaları karıştır:** Kırmızı, sarı, mavi ve beyaz. Sarı + mavi = yeşil, kırmızı + beyaz = pembe, üçü birden = kahverengi. Fırçayı sürükleyerek boyarsın, fırçayı hangi bölgede başlattıysan boya yalnızca o bölgede kalır, başka nesnelere ve çizgilerin dışına taşmaz (boyama kitabı gibi); boş palet suyla çalışır ve boyayı siler.
-- **12 bölge, 12 renk:** Her şey kendi rengini ister (güneş, çatı, çiçekler, gölet, gökyüzü, Pamuk...). Dokununca hangi rengi istediğini söyler. Doğru rengi bulduğun yer uyanır: güneş gülümser, pencereler yanar, bacadan kalpler çıkar, balıklar yüzer, kedi gözünü açar.
-- **Her oyunda başka renkler:** Gökyüzü leylak ya da şeftali, ağaç pembe ya da yeşil olabilir.
-- **Pamuk:** Kâğıtta uyuyan kedi hem hedeflerden biri hem yardımcı. Dokununca boyaları nasıl karıştıracağını söyler.
-- **7 beyaz iz:** Resmin içine "maskeleme sıvısıyla" saklanmış pati ve kalpler; üstünden boyayla geçince beliriyorlar. Hepsini bulursan gizli bir not çıkar.
-- **Final:** Son renk gökyüzündeki kalp. Sonra havai fişek, yağan çiçek yaprakları, imza ve mektup. Resmi PNG olarak kaydedebilirsin.
-- Müzik resim büyüdükçe katman katman büyür. Telefonda hem dokunma hem sürükleme çalışır.
+- **Boya:** Kırmızı, sarı, mavi ve beyaz karışır (sarı + mavi = yeşil). Fırça vuruşa başladığın yerde kilitli kalır, çizgiden taşmaz. Yanlış renk kendiliğinden silinir, doğru tarif söylenir.
+- **16 parça:** Ağaç ve yıldızı, G / kalp / S süsleri, hediye paketi, Pamuk, el ele tutuşan kardan Selman ile kardan Gonca, ışığı yanan ev, buzda kayan çift, kar, Konya kubbesi, ay ve gökyüzü. Her oyunda renkler değişir. Boyanan her şey dokunmaya tepki verir.
+- **7 dilek:** Boya tutmayan beyaz pati ve kalplere dokununca 2027 için birer dilek çıkar, mektupta listelenir.
+- **Final:** Gökyüzünden 2♥27 çıkar, altın simle boyanır. Geri sayım, havai fişekle yazılan "Mutlu Yıllar", Auld Lang Syne, imza ve mektup.
+- Kart PNG olarak kaydedilebilir. Telefonda dikey, bilgisayarda yatay kart açılır.
 
-Kişiselleştirme: `suluboya/?isim=Gonca&ben=Selman&not=...&gizli=...`
+Kişiselleştirme: `suluboya/?isim=Gonca&ben=Selman&sehir=Konya&not=...&gizli=...`
